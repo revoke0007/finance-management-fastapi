@@ -1,61 +1,87 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.record import Record
 from app.schemas.record import RecordCreate
 from app.middleware.role import require_role
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
-router = APIRouter()
+limiter = Limiter(key_func=get_remote_address)
 
-# @router.post("/records")
-# def create_record(
-#     record: RecordCreate,
-#     db: Session = Depends(get_db),
-#     user=Depends(require_role(["admin"]))
-# ):
-#     db_record = Record(**record.dict(), user_id=user["user_id"])
-#     db.add(db_record)
-#     db.commit()
-#     db.refresh(db_record)
-#     return db_record
+router = APIRouter(prefix="/records")
 
 
-# @router.get("/records")
-# def get_records(
-#     db: Session = Depends(get_db),
-#     user=Depends(require_role(["admin", "analyst"]))
-# ):
-#     return db.query(Record).filter(Record.user_id == user["user_id"]).all()
-
-
-@router.post("/records")
+# ✅ CREATE
+@router.post("/")
+@limiter.limit("10/minute")
 def create_record(
+    request: Request,
     record: RecordCreate,
     db: Session = Depends(get_db),
     user=Depends(require_role(["admin"]))
 ):
-    db_record = Record(**record.dict(), user_id=user["user_id"])
-    db.add(db_record)
+    r = Record(**record.dict(), user_id=user["user_id"])
+    db.add(r)
     db.commit()
-    db.refresh(db_record)
-    return db_record
+    db.refresh(r)
+    return r
 
 
-@router.get("/records")
+# ✅ READ
+@router.get("/")
 def get_records(
-    limit: int = 10,
-    offset: int = 0,
-    type: str = None,
-    category: str = None,
     db: Session = Depends(get_db),
-    user=Depends(require_role(["admin", "analyst"]))
+    user=Depends(require_role(["admin", "analyst"])),
+    limit: int = 10,
+    offset: int = 0
 ):
-    query = db.query(Record).filter(Record.user_id == user["user_id"])
+    return db.query(Record).filter(
+        Record.user_id == user["user_id"],
+        Record.is_deleted == False
+    ).offset(offset).limit(limit).all()
 
-    if type:
-        query = query.filter(Record.type == type)
 
-    if category:
-        query = query.filter(Record.category == category)
+# ✅ UPDATE
+@router.put("/{id}")
+def update_record(
+    id: int,
+    data: RecordCreate,
+    db: Session = Depends(get_db),
+    user=Depends(require_role(["admin"]))
+):
+    r = db.query(Record).filter(Record.id == id).first()
 
-    return query.offset(offset).limit(limit).all()
+    if not r:
+        raise HTTPException(status_code=404, detail="Record not found")
+
+    if r.is_deleted:
+        raise HTTPException(status_code=400, detail="Cannot update deleted record")
+
+    for k, v in data.dict().items():
+        setattr(r, k, v)
+
+    db.commit()
+    db.refresh(r)
+    return r
+
+
+# ✅ DELETE (SOFT DELETE)
+@router.delete("/{id}")
+def delete_record(
+    id: int,
+    db: Session = Depends(get_db),
+    user=Depends(require_role(["admin"]))
+):
+    r = db.query(Record).filter(Record.id == id).first()
+
+    if not r:
+        raise HTTPException(status_code=404, detail="Record not found")
+
+    if r.is_deleted:
+        raise HTTPException(status_code=400, detail="Record already deleted")
+
+    r.is_deleted = True
+    db.commit()
+
+    return {"message": "Record soft deleted"}

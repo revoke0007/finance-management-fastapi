@@ -1,61 +1,112 @@
-# 💰 Finance Data Processing Backend (FastAPI)
+# 💰 Finance Management Backend (FastAPI)
 
 ## 📌 Overview
 
-This project is a **backend system for managing financial data** with secure authentication and role-based access control.
+This project is a **backend system for managing financial records** with authentication, role-based access control, and analytics.
 
-It allows users to:
+It supports:
 
-* Register and login
-* Manage financial records (income/expense)
-* View analytics and summaries
-* Access data based on their role
+* User management
+* Financial record tracking (income/expense)
+* Dashboard insights
+* Secure APIs with role restrictions
 
 ---
 
 ## 🚀 Features
 
-### 🔐 Authentication
+### 🔐 Authentication & Security
 
-* JWT-based login system
+* JWT-based authentication
 * Secure password hashing (bcrypt)
-* Token-based protected APIs
+* Protected APIs using Bearer token
 
 ---
 
 ### 👥 Role-Based Access Control (RBAC)
 
-| Role    | Access                |
-| ------- | --------------------- |
-| Admin   | Create + Read records |
-| Analyst | Read-only access      |
-| Viewer  | Dashboard only        |
+| Role    | Permissions                          |
+| ------- | ------------------------------------ |
+| Viewer  | Access dashboard only                |
+| Analyst | View records + dashboard             |
+| Admin   | Full access (CRUD + user management) |
+
+---
+
+### 👤 User Management
+
+* Create users
+* Edit user details
+* Assign/change roles
+* Activate/deactivate users
+* Delete users
+* Fetch current user details (`/me`)
 
 ---
 
 ### 💰 Financial Records
 
-* Add income/expense records
-* Filter by type and category
+* Create income/expense records
+* Update records
+* Soft delete records (not permanently removed)
+* Filter records by type and category
 * Pagination support
 
 ---
 
-### 📊 Analytics APIs
-
-#### 1. Dashboard Summary
+### 📊 Dashboard & Analytics
 
 * Total income
-* Total expense
+* Total expenses
 * Net balance
+* Category-wise totals
+* Monthly trends
+* Recent activity
 
-#### 2. Category-wise Summary
+---
 
-* Aggregation by category
+### 🔍 Filtering & Pagination
 
-#### 3. Monthly Trends
+* Limit and offset based pagination
+* Filter by type (income/expense)
+* Filter by category
 
-* Month-wise totals
+---
+
+### 🗑️ Soft Delete
+
+* Records are not permanently deleted
+* Marked as `is_deleted = True`
+* Excluded from all queries
+
+---
+
+### ⏱️ Rate Limiting
+
+* Implemented using `slowapi`
+* Prevents abuse of APIs
+* Example:
+
+  * Login: 5 requests/minute
+  * Create record: 10 requests/minute
+
+---
+
+### 🧪 Testing
+
+* Basic unit tests using `pytest`
+* API testing with FastAPI TestClient
+
+---
+
+### 📘 API Documentation
+
+* Auto-generated Swagger UI
+* Accessible at:
+
+```
+http://127.0.0.1:8000/docs
+```
 
 ---
 
@@ -66,6 +117,8 @@ It allows users to:
 * **ORM:** SQLAlchemy
 * **Authentication:** JWT (python-jose)
 * **Security:** Passlib (bcrypt)
+* **Rate Limiting:** SlowAPI
+* **Testing:** Pytest
 
 ---
 
@@ -76,29 +129,18 @@ app/
  ├── main.py
  ├── database.py
  ├── models/
- │    ├── user.py
- │    ├── record.py
  ├── schemas/
- │    ├── user.py
- │    ├── record.py
- │    ├── auth.py
  ├── routes/
- │    ├── users.py
- │    ├── records.py
- │    ├── auth.py
- │    ├── dashboard.py
  ├── utils/
- │    ├── security.py
- │    ├── auth.py
  ├── middleware/
- │    ├── role.py
+tests/
 ```
 
 ---
 
 ## ⚙️ Setup Instructions
 
-### 1. Clone the repository
+### 1. Clone Repository
 
 ```
 git clone <your-repo-link>
@@ -107,15 +149,15 @@ cd project
 
 ---
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```
-pip install fastapi uvicorn sqlalchemy python-jose passlib[bcrypt]
+pip install fastapi uvicorn sqlalchemy python-jose passlib[bcrypt] slowapi pytest
 ```
 
 ---
 
-### 3. Run the server
+### 3. Run Server
 
 ```
 uvicorn app.main:app --reload
@@ -123,7 +165,7 @@ uvicorn app.main:app --reload
 
 ---
 
-### 4. Open API docs
+### 4. Open API Docs
 
 ```
 http://127.0.0.1:8000/docs
@@ -131,11 +173,11 @@ http://127.0.0.1:8000/docs
 
 ---
 
-## 🔑 API Usage Flow
+## 🔑 API Flow
 
-### Step 1: Create User
+### 1. Create User
 
-**POST** `/users`
+POST `/users`
 
 ```
 {
@@ -148,9 +190,9 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### Step 2: Login
+### 2. Login
 
-**POST** `/auth/login`
+POST `/auth/login`
 
 ```
 {
@@ -159,97 +201,41 @@ http://127.0.0.1:8000/docs
 }
 ```
 
-Response:
+---
+
+### 3. Authorize
+
+Click **Authorize 🔒** and enter:
 
 ```
-{
-  "access_token": "..."
-}
+Bearer <your_token>
 ```
 
 ---
 
-### Step 3: Authorize
+### 4. Use APIs
 
-Click **Authorize 🔒** in Swagger and enter:
-
-```
-Bearer YOUR_TOKEN
-```
+* `/records`
+* `/dashboard/*`
+* `/users`
 
 ---
 
-### Step 4: Use Protected APIs
+## ⚠️ Notes
 
-* `POST /records`
-* `GET /records`
-* `GET /dashboard/summary`
-* `GET /dashboard/category`
-* `GET /dashboard/trends`
-
----
-
-## 📊 Example Responses
-
-### Dashboard Summary
-
-```
-{
-  "income": 80000,
-  "expense": 20000,
-  "balance": 60000
-}
-```
-
----
-
-### Category Summary
-
-```
-{
-  "salary": 80000,
-  "food": 5000
-}
-```
-
----
-
-### Monthly Trends
-
-```
-[
-  { "month": "2026-04", "total": 80000 }
-]
-```
-
----
-
-## 🔍 Query Parameters (GET /records)
-
-| Parameter | Description        |
-| --------- | ------------------ |
-| limit     | Number of records  |
-| offset    | Skip records       |
-| type      | income / expense   |
-| category  | Filter by category |
-
----
-
-## ⚠️ Assumptions
-
-* SQLite used for simplicity
+* SQLite is used for simplicity
+* Delete `test.db` if schema changes
 * JWT tokens expire after 2 hours
-* Each user accesses only their own records
 
 ---
 
-## 🔧 Improvements (Future Scope)
+## 🔧 Future Improvements
 
-* Pagination metadata
-* Category charts
-* Docker deployment
-* Unit testing
-* PostgreSQL migration
+* Full-text search
+* Token blacklist for logout
+* PostgreSQL integration
+* Advanced analytics
+* CI/CD pipeline
 
 ---
 
@@ -257,10 +243,11 @@ Bearer YOUR_TOKEN
 
 This project demonstrates:
 
-* Backend system design
-* Secure authentication
-* Role-based authorization
-* Data aggregation and analytics
+* Backend API design
+* Authentication and authorization
+* Data validation and error handling
+* Aggregation and analytics
+* Scalable architecture
 
 ---
 

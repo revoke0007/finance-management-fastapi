@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey, Boolean
 from app.database import Base
 
 class Record(Base):
@@ -11,3 +11,5 @@ class Record(Base):
     category = Column(String)
     date = Column(Date)
     notes = Column(String)
+
+    is_deleted= Column(Boolean, default=False)

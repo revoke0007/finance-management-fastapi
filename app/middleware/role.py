@@ -1,4 +1,4 @@
-from fastapi import Depends,HTTPException
+from fastapi import Depends, HTTPException
 from app.utils.auth import get_current_user
 
 def require_role(roles: list):
